@@ -1,0 +1,51 @@
+[package]
+name = "postcifra"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Hybrid post-quantum file encryption and signing: X25519 + ML-KEM-1024, Ed25519 + ML-DSA-87"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["encryption", "post-quantum", "ml-kem", "ml-dsa", "cli"]
+categories = ["cryptography", "command-line-utilities"]
+publish = false
+
+[dependencies]
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+aws-lc-rs = "1.20"
+base64ct = { version = "1.8", features = ["alloc"] }
+clap = { version = "4.6", features = ["derive"] }
+rpassword = "7.5"
+tempfile = "3.27"
+zeroize = "1.9"
+
+# A second, independent implementation of every primitive. Only the tests use it.
+[dev-dependencies]
+aes-gcm = "0.11"
+chacha20poly1305 = "0.11"
+ed25519-dalek = "3"
+hkdf = "0.13"
+hmac = "0.13"
+ml-dsa = "0.1.3"
+ml-kem = "0.3.8"
+sha2 = "0.11"
+sha3 = "0.12"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+
+[profile.release]
+lto = "thin"
+overflow-checks = true
+strip = true
+
+[workspace]
+members = ["web"]

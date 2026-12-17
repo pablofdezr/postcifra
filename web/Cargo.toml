@@ -1,0 +1,27 @@
+[package]
+name = "postcifra-web"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "The site and API where postcifra can be tried"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+base64ct = { version = "1.8", features = ["alloc"] }
+postcifra = { path = ".." }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"

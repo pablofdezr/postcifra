@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>postcifra: post-quantum encryption you can try</title>
+    <meta name="description" content="Encrypt a real message with X25519 and ML-KEM-1024 at the same time, change a byte of it and see what happens." />
+    <link rel="icon" href="/icon.svg?v={v}" type="image/svg+xml" />
+    <link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css?v={v}" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>
+          <picture>
+            <source srcset="/logo-dark.svg?v={v}" media="(prefers-color-scheme: dark)" />
+            <img src="/logo.svg?v={v}" width="240" height="50" alt="postcifra" />
+          </picture>
+        </h1>
+        <p class="subtitle" data-t="subtitle">Encryption ready for quantum computers</p>
+      </header>
+      <p class="lead" data-t="lead">A quantum computer big enough does not exist yet, but what is sent today can be stored and opened the day it does. postcifra puts two locks on the key of every file: X25519, the usual one today, and ML-KEM-1024, designed to resist quantum computers. Reading the file takes breaking both.</p>
+
+      <h2 data-t="keysTitle">Your keys</h2>
+      <p class="note" data-t="keysNote">The API has just created them for you. The public one is for other people to write to you; the secret one is the only thing that opens what they send.</p>
+      <dl class="facts">
+        <div><dt data-t="fingerprint">Fingerprint</dt><dd id="fingerprint">…</dd></div>
+        <div><dt data-t="publicKey">Public key</dt><dd id="public-size">…</dd></div>
+        <div><dt data-t="created">Created in</dt><dd id="keys-time">…</dd></div>
+      </dl>
+      <div class="actions"><button id="new-keys" type="button" class="secondary" data-t="newKeys">Create new ones</button></div>
+      <p id="keys-result" class="result bad" role="status" hidden></p>
+
+      <h2 data-t="encryptTitle">Encrypt a message</h2>
+      <label for="message" data-t="message">Message</label>
+      <textarea id="message" maxlength="5000" spellcheck="false"></textarea>
+      <div class="actions"><button id="encrypt" type="button" disabled data-t="encrypt">Encrypt</button></div>
+      <p id="encrypt-result" class="result" role="status"></p>
+
+      <section id="file" hidden>
+        <h2 data-t="fileTitle">The encrypted file, piece by piece</h2>
+        <p class="note" data-t="fileNote">Change a single bit of any piece and try to open it. It does not matter which one.</p>
+        <table class="table">
+          <thead><tr><th data-t="part">Piece</th><th class="num" data-t="bytes">Bytes</th><th></th></tr></thead>
+          <tbody id="parts"></tbody>
+        </table>
+        <div class="actions">
+          <button id="decrypt" type="button" data-t="decrypt">Decrypt</button>
+          <button id="decrypt-other" type="button" class="secondary" data-t="decryptOther">Try with another key</button>
+          <button id="restore" type="button" class="secondary" data-t="restore" hidden>Undo the changes</button>
+        </div>
+        <p id="decrypt-result" class="result" role="status"></p>
+      </section>
+
+      <h2 data-t="signTitle">Sign the message</h2>
+      <p class="note" data-t="signNote">Encrypting hides a message, but does not say who wrote it. A signature does. Sign the message above, change a letter and check it again.</p>
+      <div class="actions">
+        <button id="sign" type="button" disabled data-t="sign">Sign</button>
+        <button id="verify" type="button" class="secondary" disabled data-t="verify">Check the signature</button>
+      </div>
+      <p id="sign-result" class="result" role="status"></p>
+
+      <h2 data-t="quantumTitle">What a quantum computer changes</h2>
+      <p class="note" data-t="quantumNote">It does not break everything. It breaks the mathematics used to agree on keys and to sign; ciphers such as AES lose margin, but with 256 bits they have plenty.</p>
+      <table class="table">
+        <thead><tr><th data-t="algorithm">Algorithm</th><th data-t="against">Against a quantum computer</th></tr></thead>
+        <tbody>
+          <tr><td class="whole">RSA-4096<br />X25519<br />Ed25519</td><td data-t="qBroken">Broken, with Shor's algorithm and a large enough machine</td></tr>
+          <tr><td class="whole">AES-256<br />ChaCha20</td><td data-t="qMargin">From 256 to about 128 bits in theory, with Grover's algorithm: still out of reach</td></tr>
+          <tr><td class="whole">ML-KEM-1024<br />ML-DSA-87</td><td data-t="qSafe">No known efficient attack. They are the highest level NIST standardised in 2024</td></tr>
+        </tbody>
+      </table>
+
+      <h2 data-t="howTitle">How it works</h2>
+      <p class="note" data-t="how1">Each file gets its own random key, which encrypts the contents with AES-256-GCM in 64 KiB pieces. Every piece carries a seal and its position, so removing, swapping or cutting them is noticed.</p>
+      <p class="note" data-t="how2">That key is then wrapped for each recipient. X25519 and ML-KEM-1024 each agree on a secret, and HKDF-SHA-512 mixes the two into the key that wraps it. If one of them is broken one day, the other still holds.</p>
+      <p class="note" data-t="how3">Signatures follow the same idea: Ed25519 and ML-DSA-87 sign the same message and both must be valid.</p>
+
+      <h2 data-t="apiTitle">The API</h2>
+      <p class="note" data-t="apiNote">It is the one this page uses. You need curl and jq.</p>
+      <pre id="curl" tabindex="0"></pre>
+      <table class="table">
+        <tbody>
+          <tr><td><code>POST /api/keys</code><small data-t="apiKeys">Creates an identity and its public key</small></td></tr>
+          <tr><td><code>POST /api/encrypt</code><small><code>text, to[], cipher?</code> <span data-t="apiEncrypt">for up to 8 public keys, with aes or chacha</span></small></td></tr>
+          <tr><td><code>POST /api/decrypt</code><small><code>file, identity</code> <span data-t="apiDecrypt">the file goes in base64</span></small></td></tr>
+          <tr><td><code>POST /api/sign</code><small><code>text, identity</code></small></td></tr>
+          <tr><td><code>POST /api/verify</code><small><code>text, signature, public</code></small></td></tr>
+        </tbody>
+      </table>
+
+      <h2 data-t="beforeTitle">Before you use it for real</h2>
+      <p class="note" data-t="before1">This page is for trying it. The message and the keys travel to the server, which stores nothing, but you have only my word for it: do not write real secrets here. To protect something, use the postcifra command on your own computer, where nothing leaves it.</p>
+      <p class="note" data-t="before2">The algorithms are public standards and come from established libraries (AWS-LC and RustCrypto). The way I combine them has not been audited by anyone independent.</p>
+
+      <footer class="links">
+        <a href="https://www.pablofr.com">pablofr.com</a>
+      </footer>
+    </main>
+    <script src="/app.js?v={v}"></script>
+  </body>
+</html>
